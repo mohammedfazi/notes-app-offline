@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "id": "1",
+      "title": "Welcome Note",
+      "body": "This note was loaded from the mock server. Edit it in db.json to simulate server-side changes.",
+      "updatedAt": "2026-01-01T10:00:00.000Z"
+    },
+    {
+      "title": "Testing",
+      "body": "A test description is a concise document or statement that explains the purpose, procedure, and expected outcome of a specific test case. It outlines exactly what feature is being evaluated and the criteria required to consider the test passed, ensuring clarity and consistency for anyone running the procedure",
+      "updatedAt": "2026-07-01T21:03:33.169",
+      "id": "EFw9Zzs"
+    },
+    {
+      "title": "No Internet",
+      "body": "A test description is a concise document or statement that explains the purpose, procedure, and expected outcome of a specific test case. It outlines exactly what feature is being evaluated and the criteria required to consider the test passed, ensuring clarity and consistency for anyone running the procedure",
+      "updatedAt": "2026-07-01T21:04:32.388",
+      "id": "TThCEln"
+    }
+  ]
+}
