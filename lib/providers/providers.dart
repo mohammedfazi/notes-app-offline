@@ -11,7 +11,14 @@ import 'package:notes_app_offline/models/note.dart';
 import 'package:notes_app_offline/services/connectivity_service.dart';
 import 'package:notes_app_offline/services/sync_service.dart';
 
+/// Override at run time with:
+///   flutter run --dart-define=API_BASE_URL=http://<your-pc-lan-ip>:3000
+/// Required for physical devices, since `10.0.2.2`/`localhost` only work on
+/// the Android emulator / web running on the same machine as the server.
+const _envApiBaseUrl = String.fromEnvironment('API_BASE_URL');
+
 String get defaultApiBaseUrl {
+  if (_envApiBaseUrl.isNotEmpty) return _envApiBaseUrl;
   if (kIsWeb) return 'http://localhost:3000';
   if (Platform.isAndroid) return 'http://10.0.2.2:3000';
   return 'http://localhost:3000';

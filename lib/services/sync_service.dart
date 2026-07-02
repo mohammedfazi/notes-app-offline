@@ -33,21 +33,43 @@ class SyncService {
   }
 
   Future<void> syncIfOnline() async {
-    if (await _connectivity.isOnline()) {
+    if (!await _connectivity.isOnline()) return;
+    // Opportunistic sync triggered after a local save. Never let a network
+    // failure here bubble up into the save flow; the note stays pending and
+    // will be retried on the next sync.
+    try {
       await sync();
+    } catch (_) {
+      // Ignored: the note remains pending and will retry later.
     }
   }
 
   Future<void> sync() async {
     if (_isSyncing) return;
-    if (!await _connectivity.isOnline()) return;
 
     _isSyncing = true;
+    Object? firstError;
     try {
-      await _pullRemoteChanges();
-      await _pushLocalChanges();
+      // Push local changes FIRST so pending notes are uploaded even if the
+      // remote pull fails (e.g. a transient error right after reconnecting).
+      try {
+        await _pushLocalChanges();
+      } catch (e) {
+        firstError ??= e;
+      }
+      try {
+        await _pullRemoteChanges();
+      } catch (e) {
+        firstError ??= e;
+      }
     } finally {
       _isSyncing = false;
+    }
+
+    // Surface the first error so a manual "Sync now" can report failure,
+    // while still having attempted both phases.
+    if (firstError != null) {
+      throw firstError;
     }
   }
 
@@ -87,26 +109,39 @@ class SyncService {
   Future<void> _pushLocalChanges() async {
     final notes = _local.getAllNotesIncludingDeleted();
 
+    Object? firstError;
     for (final note in notes) {
       if (note.hasConflict) continue;
 
-      if (note.isDeleted && note.remoteId != null) {
-        if (note.syncStatus == SyncStatus.pendingSync) {
-          await _api.deleteNote(note.remoteId!);
-          await _local.deleteNote(note.id);
+      if (note.isDeleted) {
+        if (note.remoteId != null && note.syncStatus == SyncStatus.pendingSync) {
+          try {
+            await _api.deleteNote(note.remoteId!);
+            await _local.deleteNote(note.id);
+          } catch (e) {
+            firstError ??= e;
+          }
         }
         continue;
       }
 
-      if (note.isDeleted) continue;
-
       if (note.syncStatus != SyncStatus.pendingSync) continue;
 
-      if (note.remoteId == null) {
-        await _createOnServer(note);
-      } else {
-        await _updateOnServer(note);
+      // Isolate each note so one failure keeps the note pending for retry
+      // without blocking the remaining pending notes.
+      try {
+        if (note.remoteId == null) {
+          await _createOnServer(note);
+        } else {
+          await _updateOnServer(note);
+        }
+      } catch (e) {
+        firstError ??= e;
       }
+    }
+
+    if (firstError != null) {
+      throw firstError;
     }
   }
 
